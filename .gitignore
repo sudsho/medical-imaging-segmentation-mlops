@@ -1,0 +1,55 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.local
+.idea/
+.vscode/
+.ipynb_checkpoints/
+.DS_Store
+*.log
+*.pkl
+*.h5
+*.pt
+*.pth
+*.onnx
+*.engine
+*.dcm
+*.nii
+*.nii.gz
+*.mha
+*.mhd
+
+data/raw/
+data/processed/
+data/interim/
+data/external/
+artifacts/
+checkpoints/
+outputs/
+
+mlruns/
+mlflow_artifacts/
+wandb/
+lightning_logs/
+
+# Triton
+triton/model_repository/*/1/*.pt
+triton/model_repository/*/1/*.onnx
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Jupyter
+*.ipynb_meta
+.jupyter/
+
+# Test coverage
+.coverage
+htmlcov/
+.pytest_cache/
