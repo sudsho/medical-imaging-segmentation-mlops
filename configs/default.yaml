@@ -1,0 +1,50 @@
+project: med-seg-mlops
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  output_dir: outputs
+  ckpt_dir: checkpoints
+
+data:
+  modality: CT
+  spacing: [1.5, 1.5, 2.0]
+  hu_window: [-1000, 400]
+  patch_size: [96, 96, 96]
+  batch_size: 2
+  num_workers: 4
+  cache_rate: 0.5
+  fold: 0
+  n_folds: 5
+
+model:
+  backbone: monai_unet
+  in_channels: 1
+  out_channels: 2  # bg + lung
+  features: [32, 64, 128, 256, 320, 320]
+  norm: instance
+
+train:
+  epochs: 200
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-5
+  scheduler: cosine
+  amp: true
+  grad_clip: 1.0
+  val_every: 5
+
+loss:
+  name: dice_ce
+  ce_weight: 0.5
+  dice_weight: 0.5
+
+mlflow:
+  tracking_uri: http://localhost:5000
+  experiment: lung-seg-3d
+  artifact_location: s3://med-seg-artifacts/mlflow
+
+aws:
+  region: us-east-1
+  s3_bucket: med-seg-artifacts
