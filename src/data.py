@@ -1,10 +1,8 @@
-"""3D NIfTI / DICOM loaders + MONAI transforms for lung CT."""
+"""3D NIfTI / DICOM loaders + MONAI dataset wrappers for lung CT."""
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional
-
-import numpy as np
 
 
 def list_nifti(root: str | Path, suffix: str = ".nii.gz") -> list[Path]:
@@ -21,3 +19,32 @@ def pair_image_label(image_dir: str | Path, label_dir: str | Path):
         if k in labels:
             pairs.append({"image": str(img), "label": str(labels[k])})
     return pairs
+
+
+def split_dataset(items: list[dict], val_ratio: float = 0.2, seed: int = 42):
+    import random
+    rng = random.Random(seed)
+    items = list(items)
+    rng.shuffle(items)
+    n_val = max(1, int(len(items) * val_ratio))
+    return items[n_val:], items[:n_val]
+
+
+def get_loaders(cfg: dict, train_files: list[dict], val_files: list[dict]):
+    """Build train + val DataLoaders using MONAI CacheDataset."""
+    from monai.data import CacheDataset, DataLoader
+    from .transforms import build_train_transforms, build_val_transforms
+
+    tr = build_train_transforms(cfg)
+    vt = build_val_transforms(cfg)
+
+    bs = cfg["data"].get("batch_size", 2)
+    nw = cfg["data"].get("num_workers", 4)
+    cache_rate = cfg["data"].get("cache_rate", 0.5)
+
+    ds_tr = CacheDataset(data=train_files, transform=tr, cache_rate=cache_rate, num_workers=nw)
+    ds_vt = CacheDataset(data=val_files, transform=vt, cache_rate=cache_rate, num_workers=nw)
+
+    dl_tr = DataLoader(ds_tr, batch_size=bs, shuffle=True, num_workers=nw, pin_memory=True)
+    dl_vt = DataLoader(ds_vt, batch_size=1, shuffle=False, num_workers=nw, pin_memory=True)
+    return dl_tr, dl_vt
