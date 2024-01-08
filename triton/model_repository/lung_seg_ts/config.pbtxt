@@ -1,0 +1,30 @@
+name: "lung_seg_ts"
+platform: "pytorch_libtorch"
+max_batch_size: 4
+
+input [
+  {
+    name: "input__0"
+    data_type: TYPE_FP32
+    dims: [1, 96, 96, 96]
+  }
+]
+output [
+  {
+    name: "output__0"
+    data_type: TYPE_FP32
+    dims: [2, 96, 96, 96]
+  }
+]
+
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]
+
+dynamic_batching {
+  preferred_batch_size: [2, 4]
+  max_queue_delay_microseconds: 100
+}
