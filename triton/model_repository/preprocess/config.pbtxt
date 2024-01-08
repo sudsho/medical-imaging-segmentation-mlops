@@ -1,0 +1,25 @@
+name: "preprocess"
+backend: "python"
+max_batch_size: 4
+
+input [
+  {
+    name: "raw_volume"
+    data_type: TYPE_FP32
+    dims: [-1, -1, -1, -1]
+  }
+]
+output [
+  {
+    name: "preprocessed"
+    data_type: TYPE_FP32
+    dims: [-1, -1, -1, -1]
+  }
+]
+
+instance_group [
+  {
+    count: 1
+    kind: KIND_CPU
+  }
+]
