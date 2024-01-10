@@ -1,0 +1,91 @@
+"""FastAPI gateway in front of Triton serving the lung segmentation model."""
+from __future__ import annotations
+
+import io
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
+
+from .schemas import HealthResponse, PredictResponse, InfoResponse
+
+API_VERSION = "0.1.0"
+TRITON_URL = os.getenv("TRITON_URL", "localhost:8000")
+MODEL_NAME = os.getenv("MODEL_NAME", "lung_seg_ensemble")
+
+app = FastAPI(title="med-seg-api", version=API_VERSION)
+
+
+def _triton_client():
+    import tritonclient.http as httpclient
+    return httpclient.InferenceServerClient(url=TRITON_URL, verbose=False)
+
+
+@app.get("/health", response_model=HealthResponse)
+def health():
+    try:
+        client = _triton_client()
+        live = client.is_server_live()
+        ready = client.is_server_ready()
+        models: list[str] = []
+        if ready:
+            try:
+                idx = client.get_model_repository_index()
+                models = [m["name"] for m in idx]
+            except Exception:
+                models = []
+        return HealthResponse(status="ok" if (live and ready) else "degraded",
+                              triton_ready=bool(ready), triton_models=models)
+    except Exception:
+        return HealthResponse(status="degraded", triton_ready=False)
+
+
+@app.get("/info", response_model=InfoResponse)
+def info():
+    return InfoResponse(version=API_VERSION, triton_url=TRITON_URL, model_name=MODEL_NAME)
+
+
+@app.post("/predict", response_model=PredictResponse)
+async def predict(file: UploadFile = File(...)):
+    t0 = time.time()
+    raw = await file.read()
+    case_id = file.filename or "case"
+
+    try:
+        import SimpleITK as sitk  # type: ignore
+        tmp = Path("/tmp") / f"_in_{int(time.time()*1000)}.nii.gz"
+        tmp.write_bytes(raw)
+        img = sitk.ReadImage(str(tmp))
+        arr = sitk.GetArrayFromImage(img).astype(np.float32)  # (D, H, W)
+        spacing = list(img.GetSpacing())
+    except Exception as e:
+        raise HTTPException(400, f"could not read NIfTI: {e}")
+
+    # call Triton
+    import tritonclient.http as httpclient
+    client = _triton_client()
+    inp = arr[None, None, ...]  # (B, C, D, H, W)
+    triton_in = httpclient.InferInput("raw_volume", inp.shape, "FP32")
+    triton_in.set_data_from_numpy(inp)
+    triton_out = httpclient.InferRequestedOutput("mask")
+    try:
+        result = client.infer(MODEL_NAME, [triton_in], outputs=[triton_out])
+    except Exception as e:
+        raise HTTPException(502, f"triton infer failed: {e}")
+
+    mask = result.as_numpy("mask").squeeze().astype(np.uint8)
+    fg = int((mask > 0).sum())
+    bg = int((mask == 0).sum())
+    duration_ms = (time.time() - t0) * 1000
+    return PredictResponse(
+        case_id=case_id,
+        shape=list(mask.shape),
+        fg_voxels=fg,
+        bg_voxels=bg,
+        spacing=spacing,
+        duration_ms=duration_ms,
+    )
