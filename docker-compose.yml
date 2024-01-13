@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+  triton:
+    image: nvcr.io/nvidia/tritonserver:24.01-py3
+    command: >
+      tritonserver
+      --model-repository=/models
+      --strict-model-config=false
+      --log-verbose=1
+    ports:
+      - "8000:8000"   # http
+      - "8001:8001"   # grpc
+      - "8002:8002"   # metrics
+    volumes:
+      - ./triton/model_repository:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  api:
+    build: .
+    depends_on:
+      - triton
+    environment:
+      - TRITON_URL=triton:8000
+      - MODEL_NAME=lung_seg_ensemble
+      - LOG_LEVEL=INFO
+    ports:
+      - "8080:8080"
+
+  streamlit:
+    build: .
+    depends_on:
+      - api
+    environment:
+      - API_URL=http://api:8080
+    command: streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.10.0
+    ports:
+      - "5000:5000"
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlruns/mlflow.db
+      --default-artifact-root s3://med-seg-artifacts/mlflow
+    volumes:
+      - mlflow_data:/mlruns
+    environment:
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_DEFAULT_REGION
+
+volumes:
+  mlflow_data:
