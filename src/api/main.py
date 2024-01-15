@@ -55,6 +55,11 @@ async def predict(file: UploadFile = File(...)):
     raw = await file.read()
     case_id = file.filename or "case"
 
+    if not (case_id.endswith(".nii") or case_id.endswith(".nii.gz")):
+        raise HTTPException(415, "expected .nii or .nii.gz upload")
+    if len(raw) > 500 * 1024 * 1024:
+        raise HTTPException(413, "volume too large (>500MB)")
+
     try:
         import SimpleITK as sitk  # type: ignore
         tmp = Path("/tmp") / f"_in_{int(time.time()*1000)}.nii.gz"
