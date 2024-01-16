@@ -39,6 +39,7 @@ def main():
 
     opt = AdamW(model.parameters(), lr=cfg["train"]["lr"], weight_decay=cfg["train"]["weight_decay"])
     sched = CosineAnnealingLR(opt, T_max=cfg["train"]["epochs"])
+    scaler = torch.cuda.amp.GradScaler(enabled=cfg["train"].get("amp", False))
 
     mlflow.set_tracking_uri(cfg["mlflow"]["tracking_uri"])
     mlflow.set_experiment(cfg["mlflow"]["experiment"])
@@ -65,10 +66,15 @@ def main():
                 x = batch["image"].to(device)
                 y = batch["label"].to(device)
                 opt.zero_grad()
-                logits = model(x)
-                loss = loss_fn(logits, y)
-                loss.backward()
-                opt.step()
+                with torch.cuda.amp.autocast(enabled=cfg["train"].get("amp", False)):
+                    logits = model(x)
+                    loss = loss_fn(logits, y)
+                scaler.scale(loss).backward()
+                if cfg["train"].get("grad_clip"):
+                    scaler.unscale_(opt)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["train"]["grad_clip"])
+                scaler.step(opt)
+                scaler.update()
                 ep_loss += loss.item()
             sched.step()
             ep_loss /= max(len(dl_tr), 1)
