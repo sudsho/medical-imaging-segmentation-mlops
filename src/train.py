@@ -52,7 +52,11 @@ def main():
             "epochs": cfg["train"]["epochs"],
             "loss": cfg["loss"]["name"],
             "arch": cfg["model"].get("arch", "UNet"),
+            "patch": tuple(cfg["data"].get("spatial_size", cfg["data"].get("patch_size", [96] * 3))),
+            "amp": cfg["train"].get("amp", False),
+            "weight_decay": cfg["train"]["weight_decay"],
         })
+        mlflow.log_artifact(args.config, artifact_path="config")
 
         for ep in range(cfg["train"]["epochs"]):
             model.train()
