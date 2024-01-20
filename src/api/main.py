@@ -49,8 +49,26 @@ def info():
     return InfoResponse(version=API_VERSION, triton_url=TRITON_URL, model_name=MODEL_NAME)
 
 
+@app.get("/metrics")
+def metrics():
+    """Plain-text Prometheus exposition. Counts only here; latency comes from Triton itself."""
+    lines = [
+        "# HELP med_seg_api_requests_total Total /predict requests",
+        "# TYPE med_seg_api_requests_total counter",
+        f"med_seg_api_requests_total {_state['n_requests']}",
+        "# HELP med_seg_api_errors_total Total /predict errors",
+        "# TYPE med_seg_api_errors_total counter",
+        f"med_seg_api_errors_total {_state['n_errors']}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+_state = {"n_requests": 0, "n_errors": 0}
+
+
 @app.post("/predict", response_model=PredictResponse)
 async def predict(file: UploadFile = File(...)):
+    _state["n_requests"] += 1
     t0 = time.time()
     raw = await file.read()
     case_id = file.filename or "case"
