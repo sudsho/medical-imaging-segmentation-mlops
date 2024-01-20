@@ -51,6 +51,12 @@ def main():
     with torch.no_grad():
         logits = sliding_window_inference(img, d["spatial_size"], 4, model, overlap=0.5)
     pred = logits.argmax(dim=1).cpu().numpy().astype(np.uint8).squeeze()
+    try:
+        from .postproc import keep_top_k_components, fill_small_holes
+        pred = keep_top_k_components(pred, k=2)
+        pred = fill_small_holes(pred, min_size=200)
+    except Exception:
+        pass
 
     # write back
     ref = sitk.ReadImage(args.in_path)
