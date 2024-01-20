@@ -88,19 +88,15 @@ async def predict(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(400, f"could not read NIfTI: {e}")
 
-    # call Triton
-    import tritonclient.http as httpclient
-    client = _triton_client()
-    inp = arr[None, None, ...]  # (B, C, D, H, W)
-    triton_in = httpclient.InferInput("raw_volume", inp.shape, "FP32")
-    triton_in.set_data_from_numpy(inp)
-    triton_out = httpclient.InferRequestedOutput("mask")
+    # call Triton via wrapper
     try:
-        result = client.infer(MODEL_NAME, [triton_in], outputs=[triton_out])
+        from ..triton_client import TritonClient
+        tc = TritonClient(url=TRITON_URL, model_name=MODEL_NAME)
+        inp = arr[None, None, ...]  # (B, C, D, H, W)
+        mask = tc.infer(inp).squeeze().astype(np.uint8)
     except Exception as e:
+        _state["n_errors"] += 1
         raise HTTPException(502, f"triton infer failed: {e}")
-
-    mask = result.as_numpy("mask").squeeze().astype(np.uint8)
     fg = int((mask > 0).sum())
     bg = int((mask == 0).sum())
     duration_ms = (time.time() - t0) * 1000
