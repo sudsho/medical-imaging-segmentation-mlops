@@ -1,0 +1,19 @@
+# Client-side defaults for src/api/main.py when calling Triton.
+triton:
+  url: localhost:8000
+  protocol: http
+  model_name: lung_seg_ensemble
+  model_version: ""    # latest
+  request_timeout_s: 60
+  max_volume_mb: 500
+
+windowing:
+  hu_min: -1000
+  hu_max: 400
+  norm_min: 0.0
+  norm_max: 1.0
+
+inference:
+  patch_size: [96, 96, 96]
+  overlap: 0.5
+  sw_batch_size: 4
