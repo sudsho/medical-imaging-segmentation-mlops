@@ -42,6 +42,9 @@ if uploaded is not None:
         with col1:
             st.subheader("CT")
             st.image(_window(arr[z]), clamp=True, use_column_width=True)
+        with col2:
+            st.subheader("CT (sagittal)")
+            st.image(_window(arr[:, :, arr.shape[2] // 2]), clamp=True, use_column_width=True)
         if st.button("Run segmentation"):
             with st.spinner("Calling API..."):
                 files = {"file": (uploaded.name, raw, "application/octet-stream")}
