@@ -44,3 +44,10 @@ def ensure_dir(p: str | Path) -> Path:
     p = Path(p)
     p.mkdir(parents=True, exist_ok=True)
     return p
+
+
+def hu_window(arr, lo: float = -1000.0, hi: float = 400.0):
+    """Clip and rescale CT volume to [0, 1]."""
+    import numpy as np
+    a = np.clip(arr, lo, hi).astype(np.float32)
+    return (a - lo) / (hi - lo)
