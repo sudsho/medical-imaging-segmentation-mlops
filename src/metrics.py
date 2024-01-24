@@ -18,13 +18,13 @@ def sensitivity_specificity(pred, target) -> Tuple[float, float]:
     import torch
     pred = pred.bool()
     target = target.bool()
-    tp = (pred & target).sum().item()
-    tn = (~pred & ~target).sum().item()
-    fp = (pred & ~target).sum().item()
-    fn = (~pred & target).sum().item()
+    tp = int((pred & target).sum().item())
+    tn = int((~pred & ~target).sum().item())
+    fp = int((pred & ~target).sum().item())
+    fn = int((~pred & target).sum().item())
     sens = tp / max(tp + fn, 1)
     spec = tn / max(tn + fp, 1)
-    return sens, spec
+    return float(sens), float(spec)
 
 
 def hausdorff95(pred, target, spacing=(1.5, 1.5, 2.0)) -> float:
