@@ -42,9 +42,14 @@ def get_loaders(cfg: dict, train_files: list[dict], val_files: list[dict]):
     nw = cfg["data"].get("num_workers", 4)
     cache_rate = cfg["data"].get("cache_rate", 0.5)
 
-    ds_tr = CacheDataset(data=train_files, transform=tr, cache_rate=cache_rate, num_workers=nw)
-    ds_vt = CacheDataset(data=val_files, transform=vt, cache_rate=cache_rate, num_workers=nw)
-
-    dl_tr = DataLoader(ds_tr, batch_size=bs, shuffle=True, num_workers=nw, pin_memory=True)
-    dl_vt = DataLoader(ds_vt, batch_size=1, shuffle=False, num_workers=nw, pin_memory=True)
+    if train_files:
+        ds_tr = CacheDataset(data=train_files, transform=tr, cache_rate=cache_rate, num_workers=nw)
+        dl_tr = DataLoader(ds_tr, batch_size=bs, shuffle=True, num_workers=nw, pin_memory=True)
+    else:
+        dl_tr = None
+    if val_files:
+        ds_vt = CacheDataset(data=val_files, transform=vt, cache_rate=cache_rate, num_workers=nw)
+        dl_vt = DataLoader(ds_vt, batch_size=1, shuffle=False, num_workers=nw, pin_memory=True)
+    else:
+        dl_vt = None
     return dl_tr, dl_vt
