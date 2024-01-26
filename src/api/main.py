@@ -74,9 +74,14 @@ async def predict(file: UploadFile = File(...)):
     case_id = file.filename or "case"
 
     if not (case_id.endswith(".nii") or case_id.endswith(".nii.gz")):
+        _state["n_errors"] += 1
         raise HTTPException(415, "expected .nii or .nii.gz upload")
     if len(raw) > 500 * 1024 * 1024:
+        _state["n_errors"] += 1
         raise HTTPException(413, "volume too large (>500MB)")
+    if len(raw) == 0:
+        _state["n_errors"] += 1
+        raise HTTPException(400, "empty upload")
 
     try:
         import SimpleITK as sitk  # type: ignore
