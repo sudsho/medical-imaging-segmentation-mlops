@@ -63,7 +63,7 @@ def metrics():
     return "\n".join(lines) + "\n"
 
 
-_state = {"n_requests": 0, "n_errors": 0}
+_state: dict[str, int] = {"n_requests": 0, "n_errors": 0}
 
 
 @app.post("/predict", response_model=PredictResponse)
