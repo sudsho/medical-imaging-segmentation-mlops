@@ -8,6 +8,10 @@ from typing import List, Dict
 
 def make_kfold_splits(items: list[dict], n_folds: int = 5, seed: int = 42) -> List[Dict[str, list]]:
     import random
+    if n_folds <= 1:
+        raise ValueError("n_folds must be >= 2")
+    if len(items) < n_folds:
+        raise ValueError(f"need >= n_folds items, got {len(items)} for {n_folds} folds")
     rng = random.Random(seed)
     items = list(items)
     rng.shuffle(items)
