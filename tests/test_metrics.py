@@ -39,3 +39,13 @@ def test_sens_spec_basic():
     s, sp = sensitivity_specificity(a, a)
     assert s == pytest.approx(1.0)
     assert sp == pytest.approx(1.0)
+
+
+def test_sens_spec_no_target_voxels():
+    from src.metrics import sensitivity_specificity
+    a = torch.zeros(4, 4, 4, dtype=torch.bool)
+    b = torch.zeros(4, 4, 4, dtype=torch.bool)
+    s, sp = sensitivity_specificity(a, b)
+    # both should be defined (no division by zero)
+    assert 0.0 <= s <= 1.0
+    assert 0.0 <= sp <= 1.0
