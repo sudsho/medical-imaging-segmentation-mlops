@@ -28,8 +28,14 @@ def main():
 
     root = Path(args.data_root or cfg["paths"]["processed_dir"])
     pairs = pair_image_label(root / "imagesTr", root / "labelsTr")
+    if not pairs:
+        log.warning(f"no image/label pairs in {root}")
+        return
     _, va = split_dataset(pairs, val_ratio=0.2, seed=cfg["seed"])
     _, dl_va = get_loaders(cfg, [], va)
+    if dl_va is None:
+        log.warning("empty val set")
+        return
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = build_model(cfg).to(device)
