@@ -1,7 +1,10 @@
-.PHONY: install lint test fmt run-api run-streamlit train eval clean docker
+.PHONY: install lint test fmt run-api run-streamlit train eval clean docker smoke
 
 install:
 	pip install -r requirements.txt
+
+smoke:
+	python scripts/smoke.py
 
 lint:
 	ruff check src/ tests/
